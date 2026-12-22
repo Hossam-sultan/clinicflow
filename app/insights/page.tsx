@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { buildHistory, summarise } from '@/lib/history';
 
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
@@ -22,9 +23,9 @@ export default async function Insights({ searchParams }: { searchParams: Promise
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
         {[12, 26, 52].map((w) => (
-          <a key={w} className="chip" data-active={w === weeks} href={link(w)}>{w} weeks</a>
+          <Link key={w} className="chip" data-active={w === weeks} href={link(w)}>{w} weeks</Link>
         ))}
-        <a className="chip" href="/insights/export">Export CSV</a>
+        <Link className="chip" href="/insights/export">Export CSV</Link>
       </div>
 
       <div className="kpis">
