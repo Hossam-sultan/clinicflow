@@ -1,6 +1,6 @@
 import type { AppointmentStatus } from './types';
 
-export type HistoryRow = { id: string; day: string; hour: number; leadDays: number; reminded: boolean; status: AppointmentStatus; minutes: number };
+export type HistoryRow = { id: string; day: string; hour: number; leadDays: number; reminded: boolean; status: AppointmentStatus; minutes: number; service: string };
 
 function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -19,7 +19,10 @@ export function buildHistory(weeks = 26, perWeek = 96, seed = 7): HistoryRow[] {
       const p = reminded ? baseNoShow * 0.55 : baseNoShow;
       const roll = rand();
       const status: AppointmentStatus = roll < p ? 'no_show' : 'completed';
-      rows.push({ id: `h_${w}_${i}`, day, hour, leadDays, reminded, status, minutes: 30 + Math.floor(rand() * 3) * 15 });
+      const services = ['checkup', 'filling', 'root-canal', 'extraction', 'crown'];
+      const service = services[Math.floor(rand() * services.length)];
+      const minutes = service === 'checkup' ? 30 : service === 'filling' || service === 'extraction' ? 45 : 60;
+      rows.push({ id: `h_${w}_${i}`, day, hour, leadDays, reminded, status, minutes, service });
     }
   }
   return rows;
@@ -40,8 +43,13 @@ export function summarise(rows: HistoryRow[]) {
   const notReminded = rows.filter((r) => !r.reminded);
   const chairMinutes = rows.reduce((s, r) => s + r.minutes, 0);
   const lostMinutes = rows.filter((r) => r.status === 'no_show').reduce((s, r) => s + r.minutes, 0);
+  const prices: Record<string, number> = { checkup: 350, filling: 700, 'root-canal': 1800, extraction: 900, crown: 3200 };
+  const byService = ['checkup', 'filling', 'root-canal', 'extraction', 'crown'].map((id) => {
+    const rowsFor = rows.filter((r) => r.service === id && r.status !== 'no_show');
+    return { id, n: rowsFor.length, revenue: rowsFor.length * (prices[id] ?? 0) };
+  });
   return {
-    total, noShows, rate: total ? noShows / total : 0,
+    total, noShows, rate: total ? noShows / total : 0, byService,
     remindedRate: rate(reminded), notRemindedRate: rate(notReminded),
     buckets, byHour,
     chairHours: chairMinutes / 60, lostHours: lostMinutes / 60,
