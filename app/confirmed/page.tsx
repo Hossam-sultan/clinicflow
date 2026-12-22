@@ -1,10 +1,20 @@
+import { cookies } from 'next/headers';
 import { listAppointments } from '@/lib/store';
 import { doctorById, serviceById } from '@/lib/catalog';
 import { formatDay, formatTime } from '@/lib/time';
 
 export default async function Confirmed({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const { code } = await searchParams;
-  const appointment = listAppointments().find((a) => a.code === code);
+  let appointment = listAppointments().find((a) => a.code === code);
+  if (!appointment) {
+    const raw = (await cookies()).get('lastBooking')?.value;
+    if (raw) {
+      try {
+        const saved = JSON.parse(raw);
+        if (saved.code === code) appointment = saved;
+      } catch { /* ignore a malformed cookie */ }
+    }
+  }
   if (!appointment) {
     return <div style={{ paddingTop: 34 }}><h1>Booking not found</h1><p className="lede">Check the code in your message, or book again from the home page.</p></div>;
   }

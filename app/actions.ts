@@ -1,5 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { createBooking, setStatus } from '@/lib/store';
 
 export async function bookAppointment(formData: FormData) {
@@ -21,6 +22,16 @@ export async function bookAppointment(formData: FormData) {
     });
     redirect(`/?${params.toString()}`);
   }
+  const jar = await cookies();
+  jar.set('lastBooking', JSON.stringify({
+    code: result.appointment.code,
+    patientName: result.appointment.patientName,
+    phone: result.appointment.phone,
+    serviceId: result.appointment.serviceId,
+    doctorId: result.appointment.doctorId,
+    startISO: result.appointment.startISO,
+    reminders: result.appointment.reminders,
+  }), { httpOnly: true, sameSite: 'lax', maxAge: 3600, path: '/' });
   redirect(`/confirmed?code=${result.appointment.code}`);
 }
 
